@@ -96,6 +96,10 @@ npm run icons         # icons/icon-*.png and store/promo-440x280.png from the SV
 
 `npm run icons` needs `npm install` first (it uses `@resvg/resvg-js`); the other scripts have no dependencies. Open `newtab.html?demo=1` in the extension to see every online widget with bundled sample data.
 
+## Contributing
+
+Contributions are always welcome: bug reports, ideas and pull requests alike. For code changes, please make sure `npm test` passes.
+
 ## License
 
 [MIT](LICENSE)
@@ -112,3 +116,5 @@ termtab은 보조 모니터에 띄워 두기 좋은 대시보드를 별도 창�
 - 유료 플랜이 없어요. 뽀모도로, 여러 개의 할 일 목록, 배경 소리, 집중 모드, 세계 시계, 카운트다운까지 모두 무료예요.
 - 계정, 분석, 추적이 없어요. 데이터는 내 기기의 `chrome.storage.local`에만 저장돼요. 자세한 내용은 [PRIVACY.md](PRIVACY.md)를 보세요.
 - 설치할 때 권한 경고가 뜨지 않아요 (`storage`, `alarms`, `search`, `system.cpu`, `system.memory`).
+
+버그 제보, 아이디어, PR 등 어떤 기여든 언제나 환영해요.
