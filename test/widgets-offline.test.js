@@ -67,6 +67,7 @@ test("world: formats a fixed instant and marks working hours", () => {
   assert.equal(formatZone(new Date("2026-12-12T01:00:00Z"), "Asia/Seoul", true).working, false);
   assert.equal(formatZone(new Date("2026-12-13T15:00:00Z"), "America/New_York", true).working, false);
   assert.equal(formatZone(new Date("2026-12-12T00:30:00Z"), "America/Los_Angeles", true).working, true);
+  assert.equal(formatZone(new Date("2026-12-14T00:30:00Z"), "Asia/Seoul", true).working, true); // Monday 09:30 there, still Sunday in UTC
   assert.equal(formatZone(at, "Not/AZone", true), null);
   assert.equal(zoneLabel("America/Los_Angeles"), "Los Angeles");
 });
