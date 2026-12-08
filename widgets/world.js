@@ -4,15 +4,17 @@ export const DEFAULT_ZONES = ["Asia/Seoul", "America/Los_Angeles", "America/New_
 
 export const zoneLabel = (tz) => String(tz).split("/").pop().replace(/_/g, " ");
 
-/** Pure: { time, working, hour } for an instant in a zone, or null for an unknown zone. working = 09:00-17:59. */
+/** Pure: { time, working, hour } for an instant in a zone, or null for an unknown zone. working = Mon-Fri, 09:00-17:59. */
 export function formatZone(date, tz, clock24) {
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hour12: false }).formatToParts(date);
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", hour: "2-digit", hour12: false }).formatToParts(date);
+    const weekday = parts.find((p) => p.type === "weekday")?.value;
     const hour = Number(parts.find((p) => p.type === "hour").value) % 24;
+    const isWeekday = weekday !== "Sat" && weekday !== "Sun";
     const time = clock24
       ? new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(date)
       : new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(date);
-    return { time, working: hour >= 9 && hour < 18, hour };
+    return { time, working: isWeekday && hour >= 9 && hour < 18, hour };
   } catch {
     return null;
   }
