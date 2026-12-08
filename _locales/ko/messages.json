@@ -335,6 +335,9 @@
   "wdDays": {
     "message": "근무 요일"
   },
+  "wdNoDays": {
+    "message": "근무 요일을 하나 이상 선택하세요."
+  },
   "siOs": {
     "message": "os"
   },

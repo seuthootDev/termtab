@@ -335,6 +335,9 @@
   "wdDays": {
     "message": "Work days"
   },
+  "wdNoDays": {
+    "message": "Pick at least one day."
+  },
   "siOs": {
     "message": "os"
   },

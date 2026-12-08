@@ -10,7 +10,7 @@ import { pushHistory, runCalc, validHistory } from "../widgets/calculator.js";
 import { FORTUNES } from "../data/fortunes.js";
 import { cowsay } from "../widgets/fortune.js";
 import { countTabs, osName, browserName, sysFacts, SYS_LABEL_STYLE } from "../widgets/sysinfo.js";
-import { validateWorkday } from "../widgets/workday.js";
+import { validateWorkday, workdayFormError } from "../widgets/workday.js";
 import { calendarCells } from "../widgets/calendar.js";
 
 test("registry has the nine offline widgets with the agreed categories", () => {
@@ -121,6 +121,23 @@ test("workday settings validation", () => {
     { start: "09:00", end: "18:00", days: [1, 2, 3, 4, 5] });
   assert.deepEqual(validateWorkday({ start: "18:00", end: "09:00", days: [1] }),
     { start: "09:00", end: "18:00", days: [1] });
+});
+
+test("workday form refuses bad input instead of silently saving the defaults", () => {
+  assert.equal(workdayFormError({ start: "18:00", end: "09:00", days: [1] }), "prefsWorkInvalid");
+  assert.equal(workdayFormError({ start: "09:00", end: "09:00", days: [1] }), "prefsWorkInvalid");
+  assert.equal(workdayFormError({ start: "", end: "18:00", days: [1] }), "prefsWorkInvalid");
+  assert.equal(workdayFormError({ start: "08:30", end: "17:00", days: [] }), "wdNoDays");
+  assert.equal(workdayFormError({ start: "08:30", end: "17:00", days: [1] }), null);
+});
+
+test("workday messages exist in every locale", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const lang of ["en", "ko"]) {
+    const file = new URL(`../_locales/${lang}/messages.json`, import.meta.url);
+    const msgs = JSON.parse(readFileSync(file, "utf8"));
+    for (const key of ["prefsWorkInvalid", "wdNoDays"]) assert.ok(msgs[key]?.message, `${lang}/${key}`);
+  }
 });
 
 test("calendar cells mark today", () => {

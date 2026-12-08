@@ -13,6 +13,14 @@ export function validateWorkday(s = {}) {
   return { start, end, days: days.length ? days : [...DEF.days] };
 }
 
+/** Pure: message key to show when a submitted workday form is invalid, or null when it can be saved. */
+export function workdayFormError(f = {}) {
+  const { start, end, days } = f;
+  if (!isTime(start) || !isTime(end) || toMin(start) >= toMin(end)) return "prefsWorkInvalid";
+  if (!Array.isArray(days) || !days.length) return "wdNoDays";
+  return null;
+}
+
 const fmtMin = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 
 export default {
@@ -47,14 +55,20 @@ export default {
       return { d, cb, el: h("label", { class: "chk" }, cb,
         new Intl.DateTimeFormat(lang, { weekday: "short" }).format(new Date(2024, 0, 7 + d))) };
     });
+    const msg = h("div", { class: "r", role: "alert" });
     const form = h("form", { class: "form" },
       h("label", {}, t("wdStart"), start), h("label", {}, t("wdEnd"), end),
-      h("div", {}, t("wdDays")), ...boxes.map((b) => b.el),
+      h("div", {}, t("wdDays")), ...boxes.map((b) => b.el), msg,
       h("div", { class: "acts" }, h("button", { type: "submit", class: "sbtn" }, t("save"))));
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const next = validateWorkday({ start: start.value, end: end.value, days: boxes.filter((b) => b.cb.checked).map((b) => b.d) });
-      form.dispatchEvent(new CustomEvent("save", { detail: { ...settings, ...next } }));
+      const days = boxes.filter((b) => b.cb.checked).map((b) => b.d);
+      const err = workdayFormError({ start: start.value, end: end.value, days });
+      if (err) {
+        msg.textContent = t(err);
+        return;
+      }
+      form.dispatchEvent(new CustomEvent("save", { detail: { ...settings, start: start.value, end: end.value, days } }));
     });
     return form;
   },
