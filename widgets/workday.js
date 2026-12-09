@@ -23,11 +23,22 @@ export function workdayFormError(f = {}) {
 
 const fmtMin = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 
+/** Pure: "HH:MM" to the user's clock preference; 24h returns it unchanged. */
+export function formatWorkTime(hhmm, clock24, lang) {
+  if (clock24) return hhmm;
+  const h = Number(hhmm.slice(0, 2));
+  const m = Number(hhmm.slice(3));
+  return new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit", hour12: true })
+    .format(new Date(2024, 0, 1, h, m));
+}
+
 export default {
-  meta: { id: "workday", category: "focus", size: "small", source: "src_computer", command: () => "workday" },
+  meta: { id: "workday", category: "focus", size: "small", source: "src_computer", command: () => "workday", usesPrefs: true },
   defaults: DEF,
   render(el, ctx) {
     const cfg = validateWorkday(ctx.settings);
+    const lang = globalThis.navigator?.language;
+    const clock24 = ctx.prefs.clock24;
     const bar = h("i", {});
     const line = h("div", { class: "row" });
     const sub = h("div", { class: "dim" });
@@ -36,10 +47,10 @@ export default {
       const p = workdayProgress(new Date(), cfg);
       const pct = Math.round(p.ratio * 100);
       bar.style.width = `${pct}%`;
-      const label = { during: ctx.t("wdLeft", fmtMin(p.minutesLeft)), before: ctx.t("wdBefore", cfg.start),
+      const label = { during: ctx.t("wdLeft", fmtMin(p.minutesLeft)), before: ctx.t("wdBefore", formatWorkTime(cfg.start, clock24, lang)),
         after: ctx.t("wdAfter"), off: ctx.t("wdOff") }[p.state];
       line.replaceChildren(h("span", { class: "tm y" }, `${pct}%`), h("span", { class: p.state === "during" ? "g" : "dim" }, label));
-      sub.textContent = `${cfg.start} - ${cfg.end}`;
+      sub.textContent = `${formatWorkTime(cfg.start, clock24, lang)} - ${formatWorkTime(cfg.end, clock24, lang)}`;
     };
     draw();
     const id = setInterval(draw, 30000);
