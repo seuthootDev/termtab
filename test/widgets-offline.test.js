@@ -10,7 +10,7 @@ import { pushHistory, runCalc, validHistory } from "../widgets/calculator.js";
 import { FORTUNES } from "../data/fortunes.js";
 import { cowsay } from "../widgets/fortune.js";
 import { countTabs, osName, browserName, sysFacts, SYS_LABEL_STYLE } from "../widgets/sysinfo.js";
-import { validateWorkday, workdayFormError } from "../widgets/workday.js";
+import { formatWorkTime, validateWorkday, workdayFormError } from "../widgets/workday.js";
 import { calendarCells } from "../widgets/calendar.js";
 
 test("registry has the nine offline widgets with the agreed categories", () => {
@@ -133,6 +133,27 @@ test("workday form refuses bad input instead of silently saving the defaults", (
   assert.equal(workdayFormError({ start: "", end: "18:00", days: [1] }), "prefsWorkInvalid");
   assert.equal(workdayFormError({ start: "08:30", end: "17:00", days: [] }), "wdNoDays");
   assert.equal(workdayFormError({ start: "08:30", end: "17:00", days: [1] }), null);
+});
+
+test("workday formats times with the 12-hour clock preference", () => {
+  assert.equal(formatWorkTime("09:00", true, "en"), "09:00");
+  assert.equal(formatWorkTime("18:00", true, "en"), "18:00");
+  const norm = (s) => s.replace(/\u202f/g, " "); // some ICU versions use a narrow no-break space before AM/PM
+  assert.equal(norm(formatWorkTime("09:00", false, "en")), "9:00 AM");
+  assert.equal(norm(formatWorkTime("18:00", false, "en")), "6:00 PM");
+  assert.equal(norm(formatWorkTime("00:30", false, "en")), "12:30 AM");
+});
+
+test("workday times read the same as the Clock widget in both modes and locales", () => {
+  for (const lang of ["en", "ko"]) {
+    for (const clock24 of [true, false]) {
+      for (const hhmm of ["00:00", "07:05", "12:00", "18:30", "23:59"]) {
+        const [hh, mm] = hhmm.split(":").map(Number);
+        const clock = formatClock(new Date(2024, 0, 1, hh, mm), clock24, lang).hm;
+        assert.equal(formatWorkTime(hhmm, clock24, lang), clock, `${lang} ${clock24 ? "24h" : "12h"} ${hhmm}`);
+      }
+    }
+  }
 });
 
 test("workday messages exist in every locale", async () => {
