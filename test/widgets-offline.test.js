@@ -144,6 +144,18 @@ test("workday formats times with the 12-hour clock preference", () => {
   assert.equal(norm(formatWorkTime("00:30", false, "en")), "12:30 AM");
 });
 
+test("workday times read the same as the Clock widget in both modes and locales", () => {
+  for (const lang of ["en", "ko"]) {
+    for (const clock24 of [true, false]) {
+      for (const hhmm of ["00:00", "07:05", "12:00", "18:30", "23:59"]) {
+        const [hh, mm] = hhmm.split(":").map(Number);
+        const clock = formatClock(new Date(2024, 0, 1, hh, mm), clock24, lang).hm;
+        assert.equal(formatWorkTime(hhmm, clock24, lang), clock, `${lang} ${clock24 ? "24h" : "12h"} ${hhmm}`);
+      }
+    }
+  }
+});
+
 test("workday messages exist in every locale", async () => {
   const { readFileSync } = await import("node:fs");
   for (const lang of ["en", "ko"]) {
