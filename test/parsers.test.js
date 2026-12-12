@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import weather, { buildUrl as weatherUrl, wmo, geocodeUrl } from "../widgets/weather.js";
 import rates, { buildUrl as ratesUrl, rateText, validateRates } from "../widgets/rates.js";
 import { CURRENCIES } from "../widgets/currencies.js";
-import crypto, { buildUrl as cryptoUrl, changeText } from "../widgets/crypto.js";
+import crypto, { buildUrl as cryptoUrl, changeText, formatPrice } from "../widgets/crypto.js";
 import hn, { buildUrl as hnUrl, itemUrl } from "../widgets/hn.js";
 import devto, { buildUrl as devtoUrl } from "../widgets/devto.js";
 import trending, { buildUrl as trendingUrl } from "../widgets/trending.js";
@@ -66,6 +66,16 @@ test("rates url and display text", () => {
     .map((c) => `https://api.frankfurter.dev/v1/latest?from=${c}&to=KRW`));
   assert.equal(rateText({ code: "USD", per: 1, value: 1380 }, "KRW", "en"), "1 USD = 1,380 KRW");
   assert.equal(rateText({ code: "JPY", per: 100, value: 903.15 }, "KRW", "en"), "100 JPY = 903 KRW");
+});
+
+test("crypto prices keep up to four significant digits below one", () => {
+  assert.equal(formatPrice(0.00001234, "usd", "en"), "$0.00001234");
+  assert.equal(formatPrice(0.000012346, "usd", "en"), "$0.00001235");
+  assert.equal(formatPrice(0.1234, "usd", "en"), "$0.1234");
+  assert.equal(formatPrice(0, "usd", "en"), "$0");
+  assert.equal(formatPrice(2.345, "usd", "en"), "$2.35");
+  assert.equal(formatPrice(96410.2, "usd", "en"), "$96,410");
+  assert.equal(formatPrice(0.00001234, "usdt", "en"), "0.00001234 USDT");
 });
 
 test("crypto parse and url", () => {

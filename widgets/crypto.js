@@ -11,10 +11,12 @@ export function buildUrl(s) {
   return `${API}?ids=${ids(s).join(",")}&vs_currencies=${vsOf(s)}&include_24hr_change=true`;
 }
 
-/** Pure: "$96,410" style price for any magnitude (small coins keep more digits). */
+/** Pure: "$96,410" style price for any magnitude (prices below 1 keep up to four significant digits). */
 export function formatPrice(price, vs, lang) {
-  const digits = price >= 100 ? 0 : price >= 1 ? 2 : 4;
-  const opts = { maximumFractionDigits: digits, minimumFractionDigits: price >= 1 && price < 100 ? 2 : 0 };
+  const digits = price >= 100 ? 0 : 2;
+  const opts = price < 1
+    ? { maximumSignificantDigits: 4 }
+    : { maximumFractionDigits: digits, minimumFractionDigits: digits };
   try {
     return nf(lang, { style: "currency", currency: vs.toUpperCase(), ...opts }).format(price);
   } catch {
