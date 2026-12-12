@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import weather, { buildUrl as weatherUrl, wmo, geocodeUrl } from "../widgets/weather.js";
 import rates, { buildUrl as ratesUrl, rateText, validateRates } from "../widgets/rates.js";
 import { CURRENCIES } from "../widgets/currencies.js";
-import crypto, { buildUrl as cryptoUrl, changeText } from "../widgets/crypto.js";
+import crypto, { buildUrl as cryptoUrl, changeText, formatPrice } from "../widgets/crypto.js";
 import hn, { buildUrl as hnUrl, itemUrl } from "../widgets/hn.js";
 import devto, { buildUrl as devtoUrl } from "../widgets/devto.js";
 import trending, { buildUrl as trendingUrl } from "../widgets/trending.js";
@@ -75,6 +75,14 @@ test("crypto parse and url", () => {
   assert.ok(d.coins.every((c) => typeof c.id === "string" && isNum(c.price) && isNum(c.change)));
   assert.equal(cryptoUrl(crypto.defaults),
     "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,dogecoin&vs_currencies=usd&include_24hr_change=true");
+});
+
+test("crypto formatPrice keeps the first digits of tiny prices", () => {
+  assert.equal(formatPrice(0.00001234, "usd", "en"), "$0.00001234");
+  assert.equal(formatPrice(0.1234, "usd", "en"), "$0.1234");
+  assert.equal(formatPrice(2.345, "usd", "en"), "$2.35");
+  assert.equal(formatPrice(96410.2, "usd", "en"), "$96,410");
+  assert.equal(formatPrice(0, "usd", "en"), "$0");
 });
 
 test("hn parse and urls", () => {
