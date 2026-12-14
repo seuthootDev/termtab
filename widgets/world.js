@@ -20,7 +20,14 @@ export function formatZone(date, tz, clock24) {
   }
 }
 
-const isZone = (tz) => !!formatZone(new Date(0), tz, true);
+/** Canonical time zone name for a settings value, or null if unrecognized. */
+export function canonicalZone(tz) {
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: tz }).resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+}
 
 export default {
   meta: { id: "world", category: "info", size: "small", source: "src_computer", command: () => "tz --list", usesPrefs: true },
@@ -50,12 +57,13 @@ export default {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const zones = area.value.split("\n").map((z) => z.trim()).filter(Boolean);
-      const bad = zones.find((z) => !isZone(z));
-      if (bad) {
-        msg.textContent = t("worldBad", bad);
+      const canonical = zones.map(canonicalZone);
+      const bad = canonical.indexOf(null);
+      if (bad !== -1) {
+        msg.textContent = t("worldBad", zones[bad]);
         return;
       }
-      form.dispatchEvent(new CustomEvent("save", { detail: { ...settings, zones } }));
+      form.dispatchEvent(new CustomEvent("save", { detail: { ...settings, zones: [...new Set(canonical)] } }));
     });
     return form;
   },

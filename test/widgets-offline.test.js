@@ -4,7 +4,7 @@ import { t } from "../lib/i18n.js";
 import { WIDGETS, byId } from "../widgets/index.js";
 import { formatClock } from "../widgets/clock.js";
 import { faviconUrl, isSafeUrl, sanitizeLinks, parseLinks } from "../widgets/links.js";
-import { formatZone, zoneLabel } from "../widgets/world.js";
+import world, { canonicalZone, formatZone, zoneLabel } from "../widgets/world.js";
 import { countdownLabel, validDate } from "../widgets/countdown.js";
 import { pushHistory, runCalc, validHistory } from "../widgets/calculator.js";
 import { FORTUNES } from "../data/fortunes.js";
@@ -194,4 +194,37 @@ test("sysinfo: ?demo=1 shows fixed values (store screenshots), labels keep their
   const real = sysFacts({ nav, scr, demo: false });
   assert.deepEqual(real, { os: "Windows", browser: "Edge", lang: "en-US", screen: "1600×1000", cores: "16", tabs: null });
   assert.match(SYS_LABEL_STYLE, /white-space:\s*pre/);
+});
+
+test("world zones: canonicalize mixed case and reject unknown names", () => {
+  assert.equal(canonicalZone("asia/seoul"), "Asia/Seoul");
+  assert.equal(canonicalZone("utc"), "UTC");
+  assert.equal(canonicalZone("Mars/Olympus"), null);
+  assert.equal(zoneLabel(canonicalZone("AMERICA/NEW_YORK")), "New York");
+});
+
+test("world settings: save canonical zones once in input order and reject unknown zones", (t) => {
+  class Element extends EventTarget {
+    children = [];
+    setAttribute() {}
+    append(...children) { this.children.push(...children); }
+  }
+  const previousDocument = globalThis.document;
+  globalThis.document = { createElement: () => new Element() };
+  t.after(() => { globalThis.document = previousDocument; });
+
+  const form = world.settingsForm({ zones: [], other: true }, (key, value) => value ? `${key}: ${value}` : key);
+  const [label, alert] = form.children;
+  const area = label.children[1];
+  const saves = [];
+  form.addEventListener("save", ({ detail }) => saves.push(detail));
+
+  area.value = " asia/seoul \nUS/Pacific\nAmerica/Los_Angeles\nAsia/Seoul\nutc\n";
+  form.dispatchEvent(new Event("submit", { cancelable: true }));
+  assert.deepEqual(saves, [{ zones: ["Asia/Seoul", "America/Los_Angeles", "UTC"], other: true }]);
+
+  area.value = "UTC\nMars/Olympus";
+  form.dispatchEvent(new Event("submit", { cancelable: true }));
+  assert.equal(saves.length, 1);
+  assert.equal(alert.textContent, "worldBad: Mars/Olympus");
 });
