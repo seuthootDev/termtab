@@ -27,8 +27,18 @@ export function formatPrice(price, vs, lang) {
   }
 }
 
-/** Pure: "+0.8%" / "-1.3%", or "—" when CoinGecko sent no 24 h change. */
-export const changeText = (c) => (isNum(c) ? `${c >= 0 ? "+" : ""}${c.toFixed(1)}%` : "—");
+// The 24 h change as shown, to one decimal: a change that rounds to zero (-0.04) is 0, not -0.
+const shownChange = (c) => Number(c.toFixed(1));
+
+/** Pure: "+0.8%" / "-1.3%" / "+0.0%", or "—" when CoinGecko sent no 24 h change. */
+export const changeText = (c) => {
+  if (!isNum(c)) return "—";
+  const r = shownChange(c);
+  return `${r >= 0 ? "+" : ""}${r.toFixed(1)}%`;
+};
+
+/** Pure: the colour class for the shown change, so "+0.0%" is never drawn as a loss. */
+export const changeClass = (c) => (!isNum(c) ? "dim" : shownChange(c) >= 0 ? "g" : "r");
 
 export default {
   meta: { id: "crypto", category: "info", size: "small", source: "src_coingecko", command: () => "coins" },
@@ -63,7 +73,7 @@ export default {
       c.unknown
         ? h("span", { class: "dim" }, t("cryptoUnknown"))
         : h("span", { class: "num" }, formatPrice(c.price, d.vs, lang), " ",
-          h("span", { class: !isNum(c.change) ? "dim" : c.change >= 0 ? "g" : "r" }, changeText(c.change)))))));
+          h("span", { class: changeClass(c.change) }, changeText(c.change)))))));
   },
   settingsForm(settings, t) {
     const coins = h("input", { class: "inp", type: "text", "aria-label": t("cryptoCoins") });
